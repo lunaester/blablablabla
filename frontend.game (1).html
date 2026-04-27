@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🃏 Blackjack Fighter — Frontend</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0008;--felt:#0a180a;--gold:#c9a84c;--red:#e03030;--blue:#4488ff;--green:#00cc66;--border:#2a2010;--text:#e8dcc8;--muted:#6a5a40;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'Press Start 2P',monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh;color:var(--text);
+background-image:radial-gradient(ellipse at 50% 0%,rgba(201,168,76,0.07) 0%,transparent 60%);}
+#wrap{width:100%;max-width:860px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;}
+
+/* Title */
+.title{font-family:'Cinzel Decorative',serif;font-size:clamp(0.9rem,3.5vw,1.8rem);color:var(--gold);text-shadow:0 0 30px #c9a84c88,3px 3px #3a2800;letter-spacing:4px;text-align:center;animation:glow 3s ease-in-out infinite;}
+@keyframes glow{0%,100%{text-shadow:0 0 15px #c9a84c44,3px 3px #3a2800;}50%{text-shadow:0 0 40px #c9a84ccc,3px 3px #3a2800;}}
+.sub{font-size:0.3rem;color:var(--muted);letter-spacing:3px;text-align:center;margin-top:3px;}
+
+/* Status badge */
+.api-status{font-size:0.3rem;padding:4px 10px;border-radius:2px;letter-spacing:2px;}
+.api-ok{background:rgba(0,204,102,0.15);border:1px solid var(--green);color:var(--green);}
+.api-err{background:rgba(220,48,48,0.15);border:1px solid var(--red);color:var(--red);}
+
+/* HUD */
+.hud{width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.fhud{flex:1;display:flex;flex-direction:column;gap:4px;}
+.fhud.right{align-items:flex-end;}
+.fname{font-size:0.42rem;letter-spacing:2px;}
+.pn{color:var(--blue);}.cn{color:var(--red);}
+.hp-wrap{width:100%;height:12px;background:#111;border:2px solid var(--border);overflow:hidden;}
+.hp-bar{height:100%;transition:width 0.3s;}
+.hp-p{background:linear-gradient(90deg,#2a9,#4ef);}
+.hp-c{background:linear-gradient(90deg,#e03,#f80);float:right;}
+.xp-wrap{width:100%;height:4px;background:#111;border:1px solid var(--border);}
+.xp-b{height:100%;background:linear-gradient(90deg,#c9a84c,#ffe08a);transition:width 0.4s;}
+.lvl-b{font-size:0.35rem;color:var(--gold);}
+.rbox{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px;}
+.rnum{font-size:1rem;color:var(--gold);text-shadow:0 0 10px #c9a84c88;line-height:1;}
+.rlbl{font-size:0.3rem;color:var(--muted);letter-spacing:1px;}
+
+/* Card table */
+.ctable{width:100%;background:var(--felt);border:3px solid var(--border);padding:16px;position:relative;box-shadow:inset 0 0 50px rgba(0,0,0,0.7);}
+.ctable::before{content:'';position:absolute;inset:8px;border:1px solid rgba(201,168,76,0.12);border-radius:50%;pointer-events:none;}
+.crow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.csec{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;}
+.csec.right{align-items:flex-end;}
+.csec.mid{flex:0.65;align-items:center;}
+.slbl{font-size:0.32rem;letter-spacing:2px;color:var(--muted);}
+
+/* Cards */
+.cards-area{display:flex;gap:5px;flex-wrap:wrap;min-height:70px;align-items:center;}
+.csec.right .cards-area{justify-content:flex-end;}
+.card{width:44px;height:62px;background:#fefefe;border:2px solid #bbb;border-radius:4px;display:flex;flex-direction:column;justify-content:space-between;padding:3px;box-shadow:2px 3px 8px rgba(0,0,0,0.55);font-weight:bold;font-family:'Press Start 2P',monospace;animation:cDeal 0.3s ease;}
+@keyframes cDeal{from{transform:translateY(-25px) rotate(-5deg);opacity:0;}to{transform:none;opacity:1;}}
+.card.red{color:#cc1111;}.card.blk{color:#111;}
+.ctop{text-align:left;font-size:0.48rem;line-height:1.1;}
+.csuit{text-align:center;font-size:0.85rem;line-height:1;}
+.cbot{text-align:right;font-size:0.48rem;line-height:1.1;transform:rotate(180deg);}
+.card.back{background:linear-gradient(135deg,#1a0050,#3a00a0);border-color:#6633cc;position:relative;}
+.card.back::after{content:'✦';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#9966ff;}
+
+.score{font-size:clamp(0.9rem,2.5vw,1.3rem);line-height:1;text-shadow:0 0 10px currentColor;}
+.sp{color:var(--blue);}.sc{color:var(--red);}
+.bust{color:#ff4444 !important;}
+
+/* Result banners */
+.rbanner{font-size:0.32rem;padding:5px 8px;border-radius:2px;letter-spacing:2px;display:none;}
+.rwin{background:rgba(0,200,100,0.15);border:1px solid var(--green);color:var(--green);display:block;}
+.rlose{background:rgba(220,48,48,0.15);border:1px solid var(--red);color:var(--red);display:block;}
+.rtie{background:rgba(201,168,76,0.15);border:1px solid var(--gold);color:var(--gold);display:block;}
+
+/* Buttons */
+.brow{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;}
+.btn{font-family:'Press Start 2P',monospace;font-size:0.4rem;padding:8px 14px;border:none;cursor:pointer;letter-spacing:2px;box-shadow:3px 3px 0 rgba(0,0,0,0.5);transition:all 0.1s;}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,0.5);}
+.btn:disabled{opacity:0.3;cursor:not-allowed;transform:none;}
+.b-hit{background:var(--blue);color:#fff;}.b-stand{background:var(--red);color:#fff;}
+.b-next{background:var(--gold);color:#000;}.b-new{background:var(--green);color:#000;}
+#cmsg{font-size:0.28rem;color:var(--muted);text-align:center;margin-top:5px;letter-spacing:1px;line-height:1.9;min-height:30px;}
+
+/* Logic panel */
+.logic-panel{width:100%;background:#0d0d1a;border:2px solid var(--border);padding:12px;}
+.logic-title{font-size:0.35rem;color:#8855ff;letter-spacing:2px;margin-bottom:10px;}
+.logic-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:0.3rem;}
+.prop-var{font-family:monospace;font-size:1rem;color:var(--gold);width:28px;text-align:center;font-weight:bold;}
+.prop-desc{color:var(--muted);flex:1;font-size:0.28rem;letter-spacing:1px;}
+.prop-val{font-size:0.55rem;font-weight:bold;width:28px;text-align:center;}
+.prop-val.t{color:var(--green);}.prop-val.f{color:var(--red);}
+.formula-line{font-family:monospace;font-size:0.32rem;color:#aaa;padding:6px 10px;background:#0a0a14;border-left:2px solid #8855ff;margin-bottom:5px;letter-spacing:1px;}
+.formula-res{font-weight:bold;}
+.formula-res.t{color:var(--green);}.formula-res.f{color:var(--red);}
+
+/* Truth table */
+.truth-panel{width:100%;background:#0d0d1a;border:2px solid var(--border);padding:12px;overflow-x:auto;}
+.truth-title{font-size:0.35rem;color:#8855ff;letter-spacing:2px;margin-bottom:8px;}
+.prop-legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:7px;}
+.leg-item{font-size:0.26rem;color:var(--muted);}
+.leg-item span{color:#8855ff;}
+table{width:100%;border-collapse:collapse;font-family:'Press Start 2P',monospace;font-size:0.26rem;min-width:560px;}
+th{padding:6px 4px;color:#8855ff;font-size:0.24rem;text-align:center;border-bottom:1px solid #333;letter-spacing:1px;white-space:nowrap;}
+td{padding:5px 4px;text-align:center;border-bottom:1px solid #1a1a2a;color:#555;white-space:nowrap;}
+td.t{color:var(--green);font-weight:bold;}td.f{color:var(--red);}
+td.rt{color:var(--green);font-weight:bold;font-size:0.3rem;}td.rf{color:var(--red);font-size:0.3rem;}
+td.rempate{color:var(--gold);font-size:0.25rem;}
+tr.cur{background:rgba(136,85,255,0.12)!important;border-left:3px solid #8855ff;}
+tr.cur td{color:#ddd;}tr.cur td.t{color:var(--green);}tr.cur td.f{color:var(--red);}
+.sep{border-left:1px solid #333;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="title">🃏 BLACKJACK FIGHTER 🃏</div>
+  <div class="sub">// frontend conectado ao backend Python Flask</div>
+  <div class="api-status api-err" id="api-status">⬤ BACKEND DESCONECTADO</div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="fhud">
+      <div class="fname pn">HERÓI</div>
+      <div class="hp-wrap"><div class="hp-bar hp-p" id="hp-p" style="width:100%"></div></div>
+      <div class="xp-wrap"><div class="xp-b" id="xp-p" style="width:0%"></div></div>
+      <div class="lvl-b">LVL <span id="lvl-p">1</span> · <span id="hpn-p">100</span>HP</div>
+    </div>
+    <div class="rbox">
+      <div class="rlbl">ROUND</div>
+      <div class="rnum" id="rnum">0</div>
+    </div>
+    <div class="fhud right">
+      <div class="fname cn">CPU</div>
+      <div class="hp-wrap"><div class="hp-bar hp-c" id="hp-c" style="width:100%"></div></div>
+      <div class="xp-wrap"><div class="xp-b" id="xp-c" style="width:0%"></div></div>
+      <div class="lvl-b">LVL <span id="lvl-c">1</span> · <span id="hpn-c">100</span>HP</div>
+    </div>
+  </div>
+
+  <!-- Card Table -->
+  <div class="ctable">
+    <div class="crow">
+      <div class="csec">
+        <div class="slbl pn">── HERÓI ──</div>
+        <div class="cards-area" id="pc"></div>
+        <div class="score sp" id="pscore">-</div>
+        <div class="rbanner" id="pres"></div>
+      </div>
+      <div class="csec mid">
+        <div class="slbl" style="color:var(--gold)">── AÇÃO ──</div>
+        <div class="brow">
+          <button class="btn b-hit" id="bhit" onclick="pedirCarta()" disabled>🃏 PEDIR</button>
+          <button class="btn b-stand" id="bstand" onclick="parar()" disabled>✋ PARAR</button>
+        </div>
+        <div style="margin-top:8px;" class="brow">
+          <button class="btn b-next" id="bnext" onclick="novoRound()" style="display:none">⚔ PRÓXIMO</button>
+          <button class="btn b-new" id="bnew" onclick="resetar()" style="display:none">★ NOVO JOGO</button>
+          <button class="btn" style="background:#8855ff;color:#fff;" onclick="iniciar()">▶ INICIAR</button>
+        </div>
+        <div id="cmsg">Clique em INICIAR para começar!</div>
+      </div>
+      <div class="csec right">
+        <div class="slbl cn">── CPU ──</div>
+        <div class="cards-area" id="cc"></div>
+        <div class="score sc" id="cscore">-</div>
+        <div class="rbanner" id="cres"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logic Panel (atualizado após resultado) -->
+  <div class="logic-panel" id="logic-panel" style="display:none">
+    <div class="logic-title">∴ LÓGICA APLICADA — ESTADO ATUAL</div>
+    <div id="logic-props"></div>
+    <div id="logic-formulas"></div>
+  </div>
+
+  <!-- Truth Table -->
+  <div class="truth-panel">
+    <div class="truth-title">∴ TABELA VERDADE COMPLETA (todas as 8 combinações)</div>
+    <div class="prop-legend">
+      <div class="leg-item"><span>A</span> = jogador não estourou</div>
+      <div class="leg-item"><span>B</span> = CPU não estourou</div>
+      <div class="leg-item"><span>C</span> = jogador tem mais pontos</div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="truth-table">
+        <thead>
+          <tr>
+            <th>A</th><th>B</th><th>C</th>
+            <th class="sep">¬B</th><th>¬B∨C</th>
+            <th class="sep">¬A</th><th>¬C</th><th>¬A∨¬C</th>
+            <th class="sep">W_jogador<br>A∧(¬B∨C)</th>
+            <th>W_cpu<br>B∧(¬A∨¬C)</th>
+            <th class="sep">RESULTADO</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let estado = { hpP:100, hpC:100, maxHpP:100, maxHpC:100, lvlP:1, lvlC:1, xpP:0, round:0 };
+let curRow = null; // índice da linha atual na tabela verdade
+
+// ── API helpers ───────────────────────────────────────────────
+async function api(path, method='GET', body=null) {
+  try {
+    const res = await fetch(API+path, {
+      method, headers:{'Content-Type':'application/json'},
+      body: body ? JSON.stringify(body) : null
+    });
+    return await res.json();
+  } catch(e) {
+    console.error('API error:', e);
+    return null;
+  }
+}
+
+async function checkBackend() {
+  const r = await api('/estado');
+  const el = document.getElementById('api-status');
+  if (r) {
+    el.textContent='⬤ BACKEND CONECTADO — localhost:5000';
+    el.className='api-status api-ok';
+  } else {
+    el.textContent='⬤ BACKEND DESCONECTADO — rode: python backend.py';
+    el.className='api-status api-err';
+  }
+}
+
+// ── Card rendering ────────────────────────────────────────────
+function mkCard(c, back=false) {
+  const d = document.createElement('div');
+  if (back) { d.className='card back'; return d; }
+  d.className = 'card ' + (c.vermelho ? 'red' : 'blk');
+  d.innerHTML=`<div class="ctop">${c.rank}<br>${c.naipe}</div><div class="csuit">${c.naipe}</div><div class="cbot">${c.rank}<br>${c.naipe}</div>`;
+  return d;
+}
+
+function renderMaos(maoP, maoCVis, revealAll=false) {
+  const pa=document.getElementById('pc'), ca=document.getElementById('cc');
+  pa.innerHTML=''; ca.innerHTML='';
+  maoP.forEach(c=>pa.appendChild(mkCard(c)));
+  if (revealAll) {
+    maoCVis.forEach(c=>ca.appendChild(mkCard(c)));
+  } else {
+    if (maoCVis.length>0) ca.appendChild(mkCard(maoCVis[0]));
+    ca.appendChild(mkCard(null, true)); // carta virada
+  }
+}
+
+// ── Game flow ─────────────────────────────────────────────────
+async function iniciar() {
+  const r = await api('/novo-round','POST');
+  if (!r) { alert('Backend desconectado! Rode: python backend.py'); return; }
+  estado.hpP=r.hp_jogador; estado.hpC=r.hp_cpu;
+  estado.lvlP=r.nivel; estado.xpP=r.xp; estado.round=r.round;
+  document.getElementById('rnum').textContent=r.round;
+  document.getElementById('bhit').disabled=false;
+  document.getElementById('bstand').disabled=false;
+  document.getElementById('bnext').style.display='none';
+  document.getElementById('bnew').style.display='none';
+  document.getElementById('logic-panel').style.display='none';
+  ['pres','cres'].forEach(id=>{const e=document.getElementById(id);e.style.display='none';e.className='rbanner';});
+  document.getElementById('pscore').className='score sp';
+  document.getElementById('pscore').textContent=total(r.mao_jogador);
+  document.getElementById('cscore').textContent=r.mao_cpu_visivel[0].valor+' + ?';
+  renderMaos(r.mao_jogador, r.mao_cpu_visivel);
+  document.getElementById('cmsg').textContent='Chegue perto de 21!\nPedir mais cartas ou Parar?';
+  updateHUD(); renderTruthTable(null);
+}
+
+function novoRound() { iniciar(); }
+
+async function pedirCarta() {
+  const r = await api('/pedir-carta','POST');
+  if (!r) return;
+  renderMaos(r.mao_jogador, [r.mao_jogador[0]]); // re-render with all player cards
+  // Actually we need to fetch CPU visible card too - simplify by keeping state
+  document.getElementById('pc').innerHTML='';
+  r.mao_jogador.forEach(c=>document.getElementById('pc').appendChild(mkCard(c)));
+  document.getElementById('pscore').textContent=r.total_jogador;
+  if (r.estourou) {
+    document.getElementById('pscore').className='score sp bust';
+    document.getElementById('bhit').disabled=true;
+    document.getElementById('bstand').disabled=true;
+    document.getElementById('cmsg').textContent='BUST! Passou de 21!\nCPU vai jogar...';
+    setTimeout(parar, 700);
+  }
+}
+
+async function parar() {
+  document.getElementById('bhit').disabled=true;
+  document.getElementById('bstand').disabled=true;
+  document.getElementById('cmsg').textContent='CPU jogando...';
+  const r = await api('/parar','POST');
+  if (!r) return;
+
+  // Reveal CPU hand
+  document.getElementById('cc').innerHTML='';
+  r.mao_cpu.forEach(c=>document.getElementById('cc').appendChild(mkCard(c)));
+  document.getElementById('pscore').textContent=r.total_jogador;
+  document.getElementById('cscore').textContent=r.total_cpu;
+
+  // Update HP
+  estado.hpP=r.hp_jogador; estado.hpC=r.hp_cpu;
+  estado.lvlP=r.nivel; estado.xpP=r.xp;
+
+  // Result banners
+  const pr=document.getElementById('pres'), cr=document.getElementById('cres');
+  if (r.resultado==='jogador') {
+    pr.textContent='✔ VENCEU!'; pr.className='rbanner rwin';
+    cr.textContent='✘ PERDEU';  cr.className='rbanner rlose';
+    document.getElementById('cmsg').textContent=`${r.total_jogador} vs ${r.total_cpu>21?'BUST':r.total_cpu}\nHERÓI ataca! -${r.dano} HP`;
+  } else if (r.resultado==='cpu') {
+    pr.textContent='✘ PERDEU'; pr.className='rbanner rlose';
+    cr.textContent='✔ VENCEU!';cr.className='rbanner rwin';
+    document.getElementById('cmsg').textContent=`${r.total_jogador>21?'BUST':r.total_jogador} vs ${r.total_cpu}\nCPU ataca! -${r.dano} HP`;
+  } else {
+    pr.textContent='= EMPATE'; pr.className='rbanner rtie';
+    cr.textContent='= EMPATE'; cr.className='rbanner rtie';
+    document.getElementById('cmsg').textContent='EMPATE! Ninguém ataca.';
+  }
+  [pr,cr].forEach(e=>e.style.display='block');
+
+  // Show logic
+  renderLogica(r.logica, r.total_jogador, r.total_cpu);
+  updateHUD();
+
+  // Highlight truth table row
+  const A=r.total_jogador<=21, B=r.total_cpu<=21, C=r.total_jogador>r.total_cpu;
+  renderTruthTable({A,B,C});
+
+  if (r.game_over) {
+    setTimeout(()=>{ document.getElementById('bnew').style.display='inline-block'; }, 800);
+  } else {
+    setTimeout(()=>{ document.getElementById('bnext').style.display='inline-block'; }, 800);
+  }
+}
+
+async function resetar() {
+  await api('/resetar','POST');
+  estado={hpP:100,hpC:100,maxHpP:100,maxHpC:100,lvlP:1,lvlC:1,xpP:0,round:0};
+  document.getElementById('pc').innerHTML=''; document.getElementById('cc').innerHTML='';
+  document.getElementById('pscore').textContent='-'; document.getElementById('cscore').textContent='-';
+  document.getElementById('bnew').style.display='none';
+  ['pres','cres'].forEach(id=>{ const e=document.getElementById(id); e.style.display='none'; e.className='rbanner'; });
+  document.getElementById('logic-panel').style.display='none';
+  document.getElementById('cmsg').textContent='Clique em INICIAR para começar!';
+  updateHUD(); renderTruthTable(null);
+}
+
+// ── Helper ────────────────────────────────────────────────────
+function total(mao) {
+  let t=0, a=0;
+  for(const c of mao){ t+=c.valor; if(c.rank==='A') a++; }
+  while(t>21&&a>0){ t-=10; a--; }
+  return t;
+}
+
+// ── HUD ───────────────────────────────────────────────────────
+function updateHUD() {
+  document.getElementById('hp-p').style.width=Math.max(0,(estado.hpP/100)*100)+'%';
+  document.getElementById('hpn-p').textContent=Math.max(0,estado.hpP);
+  document.getElementById('hp-c').style.width=Math.max(0,(estado.hpC/100)*100)+'%';
+  document.getElementById('hpn-c').textContent=Math.max(0,estado.hpC);
+  document.getElementById('lvl-p').textContent=estado.lvlP;
+  const XPL=[0,120,280,480,720,1020,1380,1800,2280,2820];
+  const prev=estado.lvlP>1?XPL[estado.lvlP-1]:0;
+  const next=XPL[Math.min(estado.lvlP,XPL.length-1)];
+  const prog=next===prev?100:Math.min(100,((estado.xpP-prev)/(next-prev))*100);
+  document.getElementById('xp-p').style.width=prog+'%';
+}
+
+// ── Logic panel ───────────────────────────────────────────────
+function renderLogica(logica, tp, tc) {
+  const panel = document.getElementById('logic-panel');
+  panel.style.display='block';
+  const A=logica.proposicoes.A, B=logica.proposicoes.B, C=logica.proposicoes.C;
+  const v=x=>`<span class="${x?'t':'f'}" style="font-weight:bold;color:${x?'#0f0':'#f44'}">${x?'V':'F'}</span>`;
+  document.getElementById('logic-props').innerHTML=`
+    <div class="logic-row"><span class="prop-var">A</span><span class="prop-desc">Jogador não estourou (${tp}≤21)</span><span class="prop-val ${A?'t':'f'}">${A?'V':'F'}</span></div>
+    <div class="logic-row"><span class="prop-var">B</span><span class="prop-desc">CPU não estourou (${tc}≤21)</span><span class="prop-val ${B?'t':'f'}">${B?'V':'F'}</span></div>
+    <div class="logic-row"><span class="prop-var">C</span><span class="prop-desc">Jogador tem mais pontos (${tp}>${tc})</span><span class="prop-val ${C?'t':'f'}">${C?'V':'F'}</span></div>
+  `;
+  const wj=logica.proposicoes.A_e_not_B_ou_C, wc=logica.proposicoes.B_e_not_A_ou_nC;
+  document.getElementById('logic-formulas').innerHTML=`
+    <div class="formula-line">W_jogador = A ∧ (¬B ∨ C) = ${v(A)} ∧ (${v(!B)} ∨ ${v(C)}) = <span class="formula-res ${wj?'t':'f'}">${wj?'V — HERÓI VENCE':'F'}</span></div>
+    <div class="formula-line">W_cpu     = B ∧ (¬A ∨ ¬C) = ${v(B)} ∧ (${v(!A)} ∨ ${v(!C)}) = <span class="formula-res ${wc?'t':'f'}">${wc?'V — CPU VENCE':'F'}</span></div>
+  `;
+}
+
+// ── Truth table ───────────────────────────────────────────────
+function renderTruthTable(cur) {
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  const vals=[true,false];
+  let rowIdx=0;
+  for(const A of vals) for(const B of vals) for(const C of vals) {
+    const nB=!B, nA=!A, nC=!C;
+    const nBorC=nB||C, nAornC=nA||nC;
+    const wJ=A&&nBorC, wC=B&&nAornC;
+    let res, rcls;
+    if(wJ&&!wC){res='JOGADOR';rcls='rt';}
+    else if(wC&&!wJ){res='CPU';rcls='rf';}
+    else{res='EMPATE';rcls='rempate';}
+
+    const isCur = cur && A===cur.A && B===cur.B && C===cur.C;
+    const tr=document.createElement('tr');
+    if(isCur) tr.className='cur';
+    const v=x=>`<td class="${x?'t':'f'}">${x?'V':'F'}</td>`;
+    const vs=x=>`<td class="${x?'t':'f'} sep">${x?'V':'F'}</td>`;
+    tr.innerHTML=v(A)+v(B)+v(C)+vs(nB)+v(nBorC)+vs(nA)+v(nC)+v(nAornC)+`<td class="${wJ?'rt':'f'} sep">${wJ?'V':'F'}</td><td class="${wC?'rt':'f'}">${wC?'V':'F'}</td><td class="${rcls} sep">${res}</td>`;
+    tbody.appendChild(tr);
+    rowIdx++;
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────
+checkBackend();
+renderTruthTable(null);
+</script>
+</body>
+</html>
